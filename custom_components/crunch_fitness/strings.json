@@ -1,0 +1,27 @@
+{
+  "title": "Crunch Fitness",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a Crunch Fitness Location",
+        "description": "Enter the name and club ID for your Crunch Fitness location. You can find your club ID in the URL when viewing the class schedule on crunch.com (look for `club_id=` in the network requests).",
+        "data": {
+          "location_name": "Location Name",
+          "club_id": "Club ID"
+        },
+        "data_description": {
+          "location_name": "A friendly name, e.g. DeSoto or Grand Prairie",
+          "club_id": "The numeric club ID from the Crunch API, e.g. 595"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to reach the Crunch Fitness API. Check your internet connection and try again.",
+      "invalid_club_id": "This club ID did not return valid schedule data. Double-check the ID and try again.",
+      "unknown": "An unexpected error occurred. Check the Home Assistant logs for details."
+    },
+    "abort": {
+      "already_configured": "This club ID is already configured."
+    }
+  }
+}
