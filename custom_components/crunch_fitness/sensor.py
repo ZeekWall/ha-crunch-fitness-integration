@@ -1,7 +1,7 @@
 """Sensor platform for Crunch Fitness."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 import logging
 
 from homeassistant.components.sensor import SensorEntity
@@ -138,7 +138,7 @@ class CrunchLocationSensor(CoordinatorEntity, SensorEntity):
         }
 
     def _next_class(self) -> dict | None:
-        """Return the next upcoming non-cancelled class."""
+        """Return the current or next upcoming non-cancelled class."""
         now = dt_util.now()
         upcoming = []
         for c in (self.coordinator.data or []):
@@ -147,7 +147,11 @@ class CrunchLocationSensor(CoordinatorEntity, SensorEntity):
             raw_time = c.get("local_start_time", "")
             try:
                 start = _parse_local_dt(raw_time)
-                if start is not None and start > now:
+                if start is None:
+                    continue
+                duration_min = c.get("duration") or 0
+                end = start + timedelta(minutes=duration_min)
+                if end > now:
                     upcoming.append((start, c))
             except (ValueError, TypeError):
                 continue
