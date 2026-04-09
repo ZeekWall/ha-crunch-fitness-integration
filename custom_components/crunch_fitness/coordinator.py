@@ -1,10 +1,11 @@
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 import logging
 
 import aiohttp
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .const import API_BASE, DAYS_AHEAD, DEFAULT_SCAN_INTERVAL, DOMAIN
 
@@ -25,12 +26,16 @@ class CrunchFitnessCoordinator(DataUpdateCoordinator):
         )
 
     async def _async_update_data(self) -> list[dict]:
-        now = datetime.now(timezone.utc)
-        end = now + timedelta(days=DAYS_AHEAD)
+        # Use local midnight as range_start so the API returns all of today's
+        # classes (including any already in progress). The API treats these
+        # parameters as local time despite the Z suffix, consistent with how
+        # it returns local_start_time values.
+        today_start = dt_util.start_of_local_day()
+        end = dt_util.now() + timedelta(days=DAYS_AHEAD)
         url = (
             f"{API_BASE}"
             f"?club_id={self.club_id}"
-            f"&range_start={now.strftime('%Y-%m-%dT%H:%M:%S.000Z')}"
+            f"&range_start={today_start.strftime('%Y-%m-%dT00:00:00.000Z')}"
             f"&range_end={end.strftime('%Y-%m-%dT23:59:59.000Z')}"
             f"&local=true"
         )
