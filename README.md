@@ -19,7 +19,7 @@ A custom Home Assistant integration that pulls the class schedule for one or mor
 
 1. In Home Assistant, open **HACS → Integrations**.
 2. Click the three-dot menu (⋮) in the top-right and choose **Custom repositories**.
-3. Paste `https://github.com/ZeekWall/ha-crunch-fitness` and set the category to **Integration**.
+3. Paste `https://github.com/ZeekWall/ha-crunch-fitness-integration` and set the category to **Integration**.
 4. Click **Add**, then search for **Crunch Fitness** and install it.
 5. Restart Home Assistant.
 

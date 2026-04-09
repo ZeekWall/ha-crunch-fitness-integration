@@ -2,7 +2,7 @@
   "domain": "crunch_fitness",
   "name": "Crunch Fitness",
   "version": "1.0.0",
-  "documentation": "https://github.com/ZeekWall/ha-crunch-fitness",
+  "documentation": "https://github.com/ZeekWall/ha-crunch-fitness-integration",
   "requirements": [],
   "dependencies": [],
   "codeowners": [],
