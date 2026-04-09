@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
 from .const import CONF_CLUB_ID, CONF_LOCATION_NAME, DOMAIN
 from .coordinator import CrunchFitnessCoordinator
@@ -27,17 +28,29 @@ async def async_setup_entry(
     async_add_entities([CrunchLocationSensor(coordinator, entry)])
 
 
+def _parse_local_dt(raw_time: str) -> datetime | None:
+    """Parse an API timestamp (UTC with Z suffix) and return it in the HA local timezone."""
+    if not raw_time:
+        return None
+    try:
+        utc_dt = datetime.fromisoformat(raw_time.replace("Z", "+00:00"))
+        return dt_util.as_local(utc_dt)
+    except (ValueError, TypeError):
+        return None
+
+
 def _fmt_class(c: dict) -> dict:
     """Flatten a raw API class object into a clean, serializable dict."""
+    local_dt = _parse_local_dt(c.get("local_start_time") or "")
     return {
         "id": c.get("id"),
         "name": c.get("name"),
         "category": c.get("category"),
         "room": c.get("room"),
         "duration_min": c.get("duration"),
-        "date": (c.get("local_start_time") or "")[:10],
+        "date": local_dt.date().isoformat() if local_dt else (c.get("local_start_time") or "")[:10],
         "local_start_time": c.get("local_start_time"),
-        "local_time": (c.get("local_start_time") or "")[11:16],
+        "local_time": local_dt.strftime("%H:%M") if local_dt else (c.get("local_start_time") or "")[11:16],
         "end_time": c.get("end_time"),
         "instructor": (
             c["instructors"][0]["full_name"]
@@ -99,7 +112,7 @@ class CrunchLocationSensor(CoordinatorEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict:
         raw = self.coordinator.data or []
-        today = datetime.now().date().isoformat()
+        today = dt_util.now().date().isoformat()
 
         all_classes = [_fmt_class(c) for c in raw]
         today_classes = [
@@ -116,22 +129,20 @@ class CrunchLocationSensor(CoordinatorEntity, SensorEntity):
             "next_class": next_c,
             "today_classes": today_classes,
             "all_classes": all_classes,
-            "last_updated": datetime.now().isoformat(),
+            "last_updated": dt_util.now().isoformat(),
         }
 
     def _next_class(self) -> dict | None:
         """Return the next upcoming non-cancelled class."""
-        now = datetime.now()
+        now = dt_util.now()
         upcoming = []
         for c in (self.coordinator.data or []):
             if c.get("cancelled"):
                 continue
             raw_time = c.get("local_start_time", "")
             try:
-                # local_start_time comes in like "2026-04-08T05:00:00.000Z"
-                # but represents local time — strip timezone offset for naive compare
-                start = datetime.fromisoformat(raw_time.replace("Z", "").replace(".000", ""))
-                if start > now:
+                start = _parse_local_dt(raw_time)
+                if start is not None and start > now:
                     upcoming.append((start, c))
             except (ValueError, TypeError):
                 continue
