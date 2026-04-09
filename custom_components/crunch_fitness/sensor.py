@@ -29,12 +29,17 @@ async def async_setup_entry(
 
 
 def _parse_local_dt(raw_time: str) -> datetime | None:
-    """Parse an API timestamp (UTC with Z suffix) and return it in the HA local timezone."""
+    """Parse an API timestamp into a timezone-aware local datetime.
+
+    The API returns local club time but incorrectly appends a Z (UTC) suffix.
+    Strip the Z to recover the true local time as a naive datetime, then use
+    dt_util.as_local() to attach (not convert) the HA-configured timezone.
+    """
     if not raw_time:
         return None
     try:
-        utc_dt = datetime.fromisoformat(raw_time.replace("Z", "+00:00"))
-        return dt_util.as_local(utc_dt)
+        naive = datetime.fromisoformat(raw_time.replace(".000Z", "").replace("Z", ""))
+        return dt_util.as_local(naive)
     except (ValueError, TypeError):
         return None
 
